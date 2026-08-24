@@ -1,88 +1,313 @@
 document.addEventListener("DOMContentLoaded", initPlayer);
 
-let currentMovie = null;
+const playerState = {
+  type: "movie",
+  id: null,
+  season: 1,                  // season currently playing
+  episode: 1,                 // episode currently playing
+  viewSeason: 1,              // season whose episode list is on screen
+  server: undefined,          // undefined -> NXSHA_CONFIG.DEFAULT_SERVER
+  details: null,
+  episodes: {},               // { [seasonNumber]: episodes[] }
+  usingDirectFile: false
+};
 
 async function initPlayer() {
   const params = new URLSearchParams(location.search);
   const id = params.get("id");
 
   if (!id) {
-    showPlayerMessage("No movie was selected.");
+    showPlayerMessage("No title was selected.");
     return;
   }
 
-  document.getElementById("detailsLink").href = `movie.html?id=${encodeURIComponent(id)}`;
-  document.getElementById("backToMovie").href = `movie.html?id=${encodeURIComponent(id)}`;
+  playerState.type = params.get("type") === "tv" ? "tv" : "movie";
+  playerState.id = id;
+  playerState.season = Number(params.get("s")) || 1;
+  playerState.episode = Number(params.get("e")) || 1;
+  if (params.has("server")) playerState.server = params.get("server");
+
+  document.getElementById("nxshaHost").textContent =
+    nxshaBase().replace(/^https?:\/\//, "");
+
+  bindPlayerControls();
+  renderServerChips();
 
   try {
-    currentMovie = await API.details(id);
-    renderPlayerInfo(currentMovie);
-    renderSimilar(currentMovie.similar?.results || currentMovie.recommendations?.results || []);
-    configureVideo(currentMovie, params);
+    playerState.details = await API.mediaDetails(playerState.type, id);
+    renderPlayerInfo(playerState.details);
+    renderMediaRow("similarMovies",
+      playerState.details.similar?.results || playerState.details.recommendations?.results || []);
+    mountPlayer();
+
+    if (playerState.type === "tv") initEpisodePanel();
   } catch (error) {
     showPlayerMessage(error.message);
   }
-
-  bindPlayerControls();
 }
 
-function renderPlayerInfo(movie) {
-  document.title = `Watch ${movie.title} - CineFlix`;
+/* ------------------------------------------------------------------
+   Player: Nxsha iframe (default) or a licensed direct file (optional)
+   ------------------------------------------------------------------ */
 
-  document.getElementById("watchTitle").textContent = movie.title || "Untitled";
-  document.getElementById("watchMeta").innerHTML = `
-    <span class="match">${Math.round((movie.vote_average || 0) * 10)}% Match</span>
-    <span>${movieYear(movie)}</span>
-    <span>★ ${rating(movie)}</span>
-    ${movie.runtime ? `<span>${movie.runtime} min</span>` : ""}
-  `;
-  document.getElementById("watchOverview").textContent =
-    movie.overview || "Enjoy this movie.";
+function directSource() {
+  const params = new URLSearchParams(location.search);
+  const fromParam = params.get("video");
+  if (fromParam) return fromParam;
 
-  const poster = document.getElementById("playerPoster");
-  if (movie.backdrop_path) {
-    poster.style.backgroundImage = `url('${backdropUrl(movie.backdrop_path, "w1280")}')`;
-  } else if (movie.poster_path) {
-    poster.style.backgroundImage = `url('${posterUrl(movie.poster_path, "w780")}')`;
-  }
-
-  updateListButton(movie);
+  const sources = window.LICENSED_VIDEO_SOURCES || {};
+  return sources[`${playerState.type}:${playerState.id}`] || sources[String(playerState.id)] || "";
 }
 
-function configureVideo(movie, params) {
-  /*
-    Licensed video source options:
-    1. Pass ?video=https://your-domain/video.mp4
-    2. Add the TMDB ID to LICENSED_VIDEO_SOURCES below.
-    3. Replace this section with your licensed provider/player SDK.
-  */
-  const requestedVideo = params.get("video");
-  const source = requestedVideo || window.LICENSED_VIDEO_SOURCES?.[String(movie.id)];
+function mountPlayer() {
+  const source = directSource();
 
-  if (!source) {
-    showPlayerMessage(
-      "No licensed video source is configured for this movie. " +
-      "Add a source in js/player.js or pass a licensed video URL using ?video=."
-    );
+  if (source) {
+    playerState.usingDirectFile = true;
+    document.querySelector(".server-bar")?.classList.add("hidden");
+    document.getElementById("playerFrame").innerHTML = "";
+
+    const video = document.getElementById("videoPlayer");
+    video.src = source;
+    video.classList.add("ready");
+    hidePlayerMessage();
+    document.getElementById("playerCenter").classList.add("visible");
+
+    video.addEventListener("play", () => document.getElementById("playerCenter").classList.remove("visible"));
+    video.addEventListener("pause", () => document.getElementById("playerCenter").classList.add("visible"));
     return;
   }
 
-  const video = document.getElementById("videoPlayer");
-  video.src = source;
-  video.classList.add("ready");
+  playerState.usingDirectFile = false;
+  document.querySelector(".server-bar")?.classList.remove("hidden");
+  document.getElementById("videoPlayer").classList.remove("ready");
+  document.getElementById("playerCenter").classList.remove("visible");
+  showPlayerSpinner();
 
-  document.getElementById("playerMessage").classList.add("hidden");
-  document.getElementById("playerCenter").classList.add("visible");
+  const frame = mountNxshaFrame(document.getElementById("playerFrame"), {
+    type: playerState.type,
+    tmdbId: playerState.id,
+    season: playerState.season,
+    episode: playerState.episode,
+    server: playerState.server,
+    title: nowPlayingText()
+  });
 
-  video.addEventListener("loadedmetadata", () => {
-    document.getElementById("playerCenter").classList.add("visible");
+  if (frame) frame.addEventListener("load", hidePlayerMessage, { once: true });
+  // Some players never fire `load` for cross-origin frames - fall back to a timer.
+  setTimeout(hidePlayerMessage, 3500);
+
+  updatePlayerLinks();
+}
+
+/* ---------------------------- server chips --------------------------- */
+
+function renderServerChips() {
+  const wrap = document.getElementById("serverChips");
+  if (!wrap) return;
+
+  const active = playerState.server ?? nxshaConfig().DEFAULT_SERVER ?? "";
+
+  wrap.innerHTML = nxshaServers().map(server => {
+    const isActive = String(server) === String(active);
+    const label = server ? escapeHTML(server) : "Auto";
+    return `<button class="server-chip${isActive ? " active" : ""}" data-server="${escapeHTML(server)}">${label}</button>`;
+  }).join("");
+
+  wrap.querySelectorAll("[data-server]").forEach(chip => {
+    chip.addEventListener("click", () => {
+      playerState.server = chip.dataset.server;
+      wrap.querySelectorAll("[data-server]").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      syncUrl();
+      mountPlayer();
+      showToast(chip.dataset.server ? `Switched to ${chip.dataset.server}` : "Switched to automatic server");
+    });
   });
-  video.addEventListener("play", () => {
-    document.getElementById("playerCenter").classList.remove("visible");
+}
+
+/* ------------------------- series: episodes ------------------------- */
+
+function initEpisodePanel() {
+  const panel = document.getElementById("episodePanel");
+  const seasons = playableSeasons(playerState.details);
+  panel.hidden = false;
+
+  if (!seasons.length) {
+    document.getElementById("episodeList").innerHTML =
+      `<div class="empty-state">No episodes found for this series.</div>`;
+    return;
+  }
+
+  // Bad/absent season in the URL -> start at the first playable season.
+  if (!seasons.some(s => s.season_number === playerState.season)) {
+    playerState.season = defaultSeason(playerState.details).season_number;
+    playerState.episode = 1;
+    syncUrl();
+    mountPlayer();
+  }
+
+  document.getElementById("seasonTabs").innerHTML = seasons.map(s => `
+    <button class="season-tab${s.season_number === playerState.viewSeason ? " active" : ""}"
+            data-season="${s.season_number}">${escapeHTML(s.name || `Season ${s.season_number}`)}</button>
+  `).join("");
+
+  document.getElementById("seasonTabs").querySelectorAll("[data-season]").forEach(tab => {
+    tab.addEventListener("click", () => loadEpisodes(Number(tab.dataset.season)));
   });
-  video.addEventListener("pause", () => {
-    document.getElementById("playerCenter").classList.add("visible");
+
+  loadEpisodes(playerState.season);
+}
+
+/* Browsing a season only changes the list on screen - playback keeps going
+   until an episode is picked. */
+async function loadEpisodes(seasonNumber) {
+  playerState.viewSeason = seasonNumber;
+
+  document.getElementById("seasonTabs").querySelectorAll("[data-season]").forEach(tab => {
+    tab.classList.toggle("active", Number(tab.dataset.season) === seasonNumber);
   });
+
+  const list = document.getElementById("episodeList");
+
+  if (playerState.episodes[seasonNumber]) {
+    renderEpisodes(playerState.episodes[seasonNumber], seasonNumber);
+    return;
+  }
+
+  list.innerHTML = `<div class="episode-loading"><div class="spinner"></div></div>`;
+
+  try {
+    const data = await API.tvSeason(playerState.id, seasonNumber);
+    playerState.episodes[seasonNumber] = data.episodes || [];
+    renderEpisodes(playerState.episodes[seasonNumber], seasonNumber);
+  } catch (error) {
+    list.innerHTML = `<div class="empty-state">Could not load episodes: ${escapeHTML(error.message)}</div>`;
+  }
+}
+
+function renderEpisodes(episodes, seasonNumber) {
+  document.getElementById("seasonTitle").textContent = `Season ${seasonNumber}`;
+
+  document.getElementById("episodeList").innerHTML = episodes.map(ep => {
+    const isPlaying = seasonNumber === playerState.season && ep.episode_number === playerState.episode;
+    return `
+      <button class="episode-card${isPlaying ? " active" : ""}"
+              data-season="${seasonNumber}" data-episode="${ep.episode_number}">
+        <span class="episode-still" style="background-image:url('${backdropUrl(ep.still_path, "w300")}')">
+          <span class="episode-play">▶</span>
+        </span>
+        <span class="episode-body">
+          <b>E${ep.episode_number} · ${escapeHTML(ep.name || "Episode")}</b>
+          <em>${escapeHTML(ep.air_date ? ep.air_date.slice(0, 4) : "")}${ep.runtime ? ` · ${ep.runtime} min` : ""}</em>
+          <p>${escapeHTML((ep.overview || "").slice(0, 140))}${(ep.overview || "").length > 140 ? "…" : ""}</p>
+        </span>
+      </button>`;
+  }).join("") || `<div class="empty-state">This season has no episodes yet.</div>`;
+
+  document.getElementById("episodeList").querySelectorAll("[data-episode]").forEach(card => {
+    card.addEventListener("click", () => {
+      switchEpisode(Number(card.dataset.season), Number(card.dataset.episode));
+    });
+  });
+
+  if (seasonNumber === playerState.season) updateEpisodeNav();
+}
+
+function switchEpisode(season, episode) {
+  playerState.season = season;
+  playerState.episode = episode;
+  syncUrl();
+  mountPlayer();
+
+  if (playerState.viewSeason === season) {
+    renderEpisodes(playerState.episodes[season] || [], season);
+  } else {
+    loadEpisodes(season);
+  }
+
+  updateNowPlaying();
+  document.getElementById("playerShell").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function updateEpisodeNav() {
+  const episodes = playerState.episodes[playerState.season] || [];
+  const numbers = episodes.map(e => e.episode_number).sort((a, b) => a - b);
+  const index = numbers.indexOf(playerState.episode);
+  const prev = document.getElementById("prevEpisode");
+  const next = document.getElementById("nextEpisode");
+
+  prev.hidden = index <= 0;
+  next.hidden = index === -1 || index >= numbers.length - 1;
+  prev.dataset.season = next.dataset.season = playerState.season;
+  prev.dataset.episode = index > 0 ? numbers[index - 1] : "";
+  next.dataset.episode = index >= 0 && index < numbers.length - 1 ? numbers[index + 1] : "";
+}
+
+/* ------------------------------ chrome ------------------------------ */
+
+function nowPlayingText() {
+  if (!playerState.details) return "Loading...";
+  const title = mediaTitle(playerState.details);
+  return playerState.type === "tv"
+    ? `${title} · S${playerState.season}:E${playerState.episode}`
+    : title;
+}
+
+function updateNowPlaying() {
+  document.getElementById("nowPlayingText").textContent = nowPlayingText();
+}
+
+function updatePlayerLinks() {
+  const { type, id, season, episode } = playerState;
+  document.getElementById("openExternal").href = nxshaWatchUrl(type, id, season, episode);
+  document.getElementById("downloadLink").href = nxshaDownloadUrl(type, id, season, episode);
+  document.getElementById("detailsLink").href = `${type}.html?id=${encodeURIComponent(id)}`;
+  document.getElementById("backLink").href = `${type}.html?id=${encodeURIComponent(id)}`;
+  updateNowPlaying();
+}
+
+function syncUrl() {
+  const query = new URLSearchParams({
+    type: playerState.type,
+    id: playerState.id
+  });
+  if (playerState.type === "tv") {
+    query.set("s", playerState.season);
+    query.set("e", playerState.episode);
+  }
+  if (playerState.server) query.set("server", playerState.server);
+  history.replaceState(null, "", `player.html?${query}`);
+  updatePlayerLinks();
+}
+
+function renderPlayerInfo(details) {
+  const isTv = playerState.type === "tv";
+  const title = mediaTitle(details);
+
+  document.title = `Watch ${title}${isTv ? ` S${playerState.season}:E${playerState.episode}` : ""} - CineFlix`;
+  document.getElementById("watchTitle").textContent = title;
+  document.getElementById("watchMeta").innerHTML = `
+    <span class="match">${Math.round((details.vote_average || 0) * 10)}% Match</span>
+    <span>${mediaYear(details)}</span>
+    <span>★ ${rating(details)}</span>
+    <span>${isTv ? "Series" : "Movie"}</span>
+    ${isTv
+      ? `<span>${details.number_of_seasons || 0} seasons · ${details.number_of_episodes || 0} episodes</span>`
+      : (details.runtime ? `<span>${details.runtime} min</span>` : "")}
+  `;
+  document.getElementById("watchOverview").textContent = details.overview || "Enjoy the show.";
+  document.getElementById("detailsLink").textContent = isTv ? "Series Details" : "Movie Details";
+
+  const poster = document.getElementById("playerPoster");
+  if (details.backdrop_path) {
+    poster.style.backgroundImage = `url('${backdropUrl(details.backdrop_path, "w1280")}')`;
+  } else if (details.poster_path) {
+    poster.style.backgroundImage = `url('${posterUrl(details.poster_path, "w780")}')`;
+  }
+
+  updateListButton();
+  updatePlayerLinks();
 }
 
 function bindPlayerControls() {
@@ -94,58 +319,37 @@ function bindPlayerControls() {
   });
 
   document.getElementById("listButton").addEventListener("click", () => {
-    if (!currentMovie) return;
-    toggleList(currentMovie);
+    if (!playerState.details) return;
+    toggleMyListEntry(playerState.details);
+    updateListButton();
+    showToast(isInMyList(playerState.details.id, playerState.type) ? "Added to My List" : "Removed from My List");
+  });
+
+  ["prevEpisode", "nextEpisode"].forEach(buttonId => {
+    document.getElementById(buttonId).addEventListener("click", () => {
+      const button = document.getElementById(buttonId);
+      const season = Number(button.dataset.season);
+      const episode = Number(button.dataset.episode);
+      if (season && episode) switchEpisode(season, episode);
+    });
   });
 }
 
-function toggleList(movie) {
-  const saved = JSON.parse(localStorage.getItem("cineflix_mylist") || "[]");
-  const exists = saved.some(x => x.id === movie.id);
-
-  const item = {
-    id: movie.id,
-    title: movie.title,
-    poster_path: movie.poster_path
-  };
-
-  const next = exists
-    ? saved.filter(x => x.id !== movie.id)
-    : [item, ...saved];
-
-  localStorage.setItem("cineflix_mylist", JSON.stringify(next));
-  updateListButton(movie);
-  showToast(exists ? "Removed from My List" : "Added to My List");
+function updateListButton() {
+  if (!playerState.details) return;
+  document.getElementById("listButton").textContent = listButtonLabel(playerState.details);
 }
 
-function updateListButton(movie) {
-  const saved = JSON.parse(localStorage.getItem("cineflix_mylist") || "[]");
-  const exists = saved.some(x => x.id === movie.id);
-  document.getElementById("listButton").textContent =
-    exists ? "✓ In My List" : "＋ My List";
+/* ---------------------------- player state --------------------------- */
+
+function showPlayerSpinner() {
+  const box = document.getElementById("playerMessage");
+  box.innerHTML = `<div class="player-spinner"></div><p>Loading player...</p>`;
+  box.classList.remove("hidden");
 }
 
-function renderSimilar(movies) {
-  document.getElementById("similarMovies").innerHTML =
-    movies.filter(m => m.poster_path).slice(0, 15).map(movieCard).join("");
-}
-
-function movieCard(movie) {
-  return `
-    <article class="movie-card">
-      <a class="poster-wrap" href="movie.html?id=${movie.id}">
-        <img src="${posterUrl(movie.poster_path)}"
-             alt="${escapeHTML(movie.title || "")}" loading="lazy">
-        <span class="poster-rating">★ ${rating(movie)}</span>
-        <span class="card-play">▶</span>
-      </a>
-      <div class="card-info">
-        <a href="movie.html?id=${movie.id}" class="movie-title">
-          ${escapeHTML(movie.title || movie.original_title || "Untitled")}
-        </a>
-        <div class="movie-sub">${movieYear(movie)}</div>
-      </div>
-    </article>`;
+function hidePlayerMessage() {
+  document.getElementById("playerMessage")?.classList.add("hidden");
 }
 
 function showPlayerMessage(message) {
@@ -156,12 +360,4 @@ function showPlayerMessage(message) {
     <p>${escapeHTML(message)}</p>
   `;
   box.classList.remove("hidden");
-}
-
-function showToast(message) {
-  const toast = document.getElementById("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
 }

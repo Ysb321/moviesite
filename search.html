@@ -12,28 +12,32 @@
 <body>
 <header class="site-header">
   <a class="brand" href="index.html">CINE<span>FLIX</span></a>
-  <nav class="main-nav"><a href="index.html">Home</a><a href="index.html#movies">Movies</a><a href="index.html#genres">Genres</a><a href="index.html#my-list">My List</a></nav>
+  <nav class="main-nav"><a href="index.html">Home</a><a href="index.html#movies">Movies</a><a href="index.html#series">Series</a><a href="index.html#genres">Genres</a><a href="index.html#my-list">My List</a></nav>
   <div class="header-actions"><button class="profile-btn">Y</button></div>
 </header>
 
 <main class="search-page page-shell">
   <div class="search-page-head">
     <span class="eyebrow">DISCOVER</span>
-    <h1>Search Movies</h1>
+    <h1>Search Movies &amp; Series</h1>
     <form id="pageSearchForm" class="large-search-form">
-      <input id="pageSearchInput" type="search" placeholder="Search for a movie..." autocomplete="off">
+      <input id="pageSearchInput" type="search" placeholder="Search for a movie or series..." autocomplete="off">
       <button>Search</button>
     </form>
   </div>
+  <div class="filter-tabs" id="searchTabs"></div>
   <div id="searchMeta"></div>
   <div id="searchResults" class="movie-grid"></div>
-  <div id="searchEmpty" class="empty-state">Type a movie name above to search.</div>
+  <div id="searchEmpty" class="empty-state">Type a movie or series name above to search.</div>
 </main>
 
-<footer><div class="footer-inner"><div class="brand">CINE<span>FLIX</span></div><p>Movie discovery powered by TMDB.</p><p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div></footer>
+<footer><div class="footer-inner"><div class="brand">CINE<span>FLIX</span></div><p>Movie &amp; series discovery powered by TMDB. Playback is embedded from the Nxsha player.</p><p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div></footer>
 
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
+<script src="js/licensed-sources.js"></script>
+<script src="js/embed.js"></script>
+<script src="js/media.js"></script>
 <script src="js/search.js"></script>
 </body>
 </html>

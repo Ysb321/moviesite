@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="CineFlix Watch Player">
+  <meta name="description" content="CineFlix Watch - embedded Nxsha player">
   <title>Watch - CineFlix</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 <body class="player-body">
   <header class="player-header">
     <a class="brand" href="index.html">CINE<span>FLIX</span></a>
-    <a class="back-link" id="backToMovie" href="index.html">‹ Back</a>
+    <a class="back-link" id="backLink" href="index.html">‹ Back</a>
   </header>
 
   <main class="watch-page">
@@ -22,16 +22,51 @@
         <div class="player-poster" id="playerPoster"></div>
         <div class="player-overlay"></div>
 
+        <!-- Nxsha embedded player is injected here -->
+        <div class="player-frame-wrap" id="playerFrame"></div>
+
+        <!-- Used only when a licensed direct file is configured -->
+        <video id="videoPlayer" class="video-player" controls playsinline preload="metadata"></video>
+
         <div class="player-message" id="playerMessage">
           <div class="player-spinner"></div>
-          <p>Preparing your movie...</p>
+          <p>Loading player...</p>
         </div>
-
-        <video id="videoPlayer" class="video-player" controls playsinline preload="metadata"></video>
 
         <div class="player-center" id="playerCenter">
           <button class="big-play" id="bigPlay" aria-label="Play">▶</button>
         </div>
+      </div>
+
+      <div class="player-toolbar">
+        <div class="toolbar-now" id="nowPlayingLabel">
+          <span class="eyebrow">NOW PLAYING</span>
+          <b id="nowPlayingText">Loading...</b>
+        </div>
+        <div class="toolbar-tools">
+          <button class="tool-btn" id="prevEpisode" hidden>‹ Prev</button>
+          <button class="tool-btn" id="nextEpisode" hidden>Next ›</button>
+          <a class="tool-link" id="openExternal" href="#" target="_blank" rel="noopener">Open on Nxsha ↗</a>
+          <a class="tool-link" id="downloadLink" href="#" target="_blank" rel="noopener">Download</a>
+        </div>
+      </div>
+
+      <div class="server-bar page-shell">
+        <span class="server-label">Server</span>
+        <div class="server-chips" id="serverChips"></div>
+      </div>
+    </section>
+
+    <section class="episode-panel page-shell" id="episodePanel" hidden>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">EPISODES</span>
+          <h2 id="seasonTitle">Season 1</h2>
+        </div>
+        <div class="season-tabs" id="seasonTabs"></div>
+      </div>
+      <div class="episode-list" id="episodeList">
+        <div class="episode-loading"><div class="spinner"></div></div>
       </div>
     </section>
 
@@ -41,9 +76,11 @@
         <h1 id="watchTitle">Loading...</h1>
         <div class="watch-meta" id="watchMeta"></div>
         <p id="watchOverview"></p>
+        <p class="player-credit">Playback embedded from <span id="nxshaHost">nxsha.space</span>. If a video does not
+          start, pick another server above or open the title on Nxsha directly.</p>
       </div>
       <div class="watch-actions">
-        <a class="btn btn-dark" id="detailsLink" href="#">Movie Details</a>
+        <a class="btn btn-dark" id="detailsLink" href="#">Details</a>
         <button class="btn btn-dark" id="listButton">＋ My List</button>
       </div>
     </section>
@@ -61,7 +98,7 @@
   <footer>
     <div class="footer-inner">
       <div class="brand">CINE<span>FLIX</span></div>
-      <p>Movie discovery powered by TMDB.</p>
+      <p>Movie &amp; series discovery powered by TMDB. Playback is embedded from the Nxsha player.</p>
       <p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     </div>
   </footer>
@@ -69,6 +106,8 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/licensed-sources.js"></script>
+  <script src="js/embed.js"></script>
+  <script src="js/media.js"></script>
   <script src="js/player.js"></script>
 </body>
 </html>

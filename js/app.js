@@ -5,20 +5,36 @@ const GENRE_COLORS = [
   "genre-seven","genre-eight","genre-nine","genre-ten","genre-eleven","genre-twelve"
 ];
 
+let genreCache = { movie: null, tv: null };
+
 async function initHome() {
   bindGlobalEvents();
   try {
-    const [trending, popular, topRated, nowPlaying, upcoming, genres] = await Promise.all([
-      API.trending(), API.popular(), API.topRated(), API.nowPlaying(), API.upcoming(), API.genres()
-    ]);
+    const [trending, popular, tvTrending, nowPlaying, tvPopular, topRated, tvOnTheAir, upcoming, genres] =
+      await Promise.all([
+        API.trendingAll(),
+        API.popular(),
+        API.tvTrending(),
+        API.nowPlaying(),
+        API.tvPopular(),
+        API.topRated(),
+        API.tvOnTheAir(),
+        API.upcoming(),
+        API.genres()
+      ]);
+
+    genreCache.movie = genres.genres || [];
 
     renderHero(trending.results || []);
-    renderRow("trending", trending.results || []);
-    renderRow("popular", popular.results || []);
-    renderRow("topRated", topRated.results || []);
-    renderRow("nowPlaying", nowPlaying.results || []);
-    renderRow("upcoming", upcoming.results || []);
-    renderGenres(genres.genres || []);
+    renderMediaRow("trending", trending.results);
+    renderMediaRow("popular", popular.results);
+    renderMediaRow("tvTrending", tvTrending.results);
+    renderMediaRow("nowPlaying", nowPlaying.results);
+    renderMediaRow("tvPopular", tvPopular.results);
+    renderMediaRow("topRated", topRated.results);
+    renderMediaRow("tvOnTheAir", tvOnTheAir.results);
+    renderMediaRow("upcoming", upcoming.results);
+    renderGenres(genreCache.movie, "movie");
     renderMyList();
   } catch (error) {
     showPageError(error.message);
@@ -45,136 +61,86 @@ function bindGlobalEvents() {
     });
   });
 
-  document.addEventListener("click", handleCardActions);
-  document.querySelectorAll("[data-close-modal]").forEach(el => el.addEventListener("click", closeTrailer));
+  document.querySelectorAll("[data-genre-tab]").forEach(tab => {
+    tab.addEventListener("click", () => switchGenreTab(tab.dataset.genreTab));
+  });
+
+  bindMediaActions(renderMyList);
 }
 
-function renderHero(movies) {
-  const heroMovie = movies.find(m => m.backdrop_path) || movies[0];
+function renderHero(items) {
+  const heroMovie = items.find(m => m.backdrop_path) || items[0];
   const hero = document.getElementById("hero");
   if (!heroMovie) return;
+
+  const type = mediaType(heroMovie);
+  const title = mediaTitle(heroMovie);
 
   hero.innerHTML = `
     <div class="hero-bg" style="background-image:url('${backdropUrl(heroMovie.backdrop_path)}')"></div>
     <div class="hero-gradient"></div>
     <div class="hero-content">
       <span class="eyebrow">TRENDING THIS WEEK</span>
-      <h1>${escapeHTML(heroMovie.title || heroMovie.original_title)}</h1>
+      <h1>${escapeHTML(title)}</h1>
       <div class="hero-meta">
         <span class="match">${Math.round((heroMovie.vote_average || 0) * 10)}% Match</span>
-        <span>${movieYear(heroMovie)}</span>
+        <span>${mediaYear(heroMovie)}</span>
         <span class="rating">★ ${rating(heroMovie)}</span>
-        <span>Movie</span>
+        <span>${type === "tv" ? "Series" : "Movie"}</span>
       </div>
-      <p>${escapeHTML(heroMovie.overview || "Discover this movie and explore more details.")}</p>
+      <p>${escapeHTML(heroMovie.overview || "Discover this title and explore more details.")}</p>
       <div class="hero-actions">
-        <a class="btn btn-light" href="movie.html?id=${heroMovie.id}">▶ Watch Details</a>
-        <button class="btn btn-dark" data-action="add" data-id="${heroMovie.id}" data-title="${escapeHTML(heroMovie.title || "")}" data-poster="${heroMovie.poster_path || ""}">＋ My List</button>
+        <a class="btn btn-light" href="${mediaWatchUrl(heroMovie)}">▶ Watch Now</a>
+        <a class="btn btn-dark" href="${mediaDetailsUrl(heroMovie)}">ⓘ More Info</a>
+        <button class="btn btn-dark" data-action="add" data-type="${type}" data-id="${heroMovie.id}"
+                data-title="${escapeHTML(title)}" data-poster="${heroMovie.poster_path || ""}">＋ My List</button>
       </div>
     </div>
   `;
 }
 
-function renderRow(id, movies) {
-  const row = document.getElementById(id);
-  if (!row) return;
-  row.innerHTML = movies.filter(m => m.poster_path).map(movieCard).join("");
+async function switchGenreTab(type) {
+  document.querySelectorAll("[data-genre-tab]").forEach(tab => {
+    tab.classList.toggle("active", tab.dataset.genreTab === type);
+  });
+
+  if (genreCache[type]) return renderGenres(genreCache[type], type);
+
+  try {
+    const data = await API.tvGenres();
+    genreCache.tv = data.genres || [];
+    renderGenres(genreCache.tv, type);
+  } catch (error) {
+    showToast("Could not load series genres");
+  }
 }
 
-function movieCard(movie) {
-  return `
-    <article class="movie-card" data-id="${movie.id}">
-      <a class="poster-wrap" href="movie.html?id=${movie.id}">
-        <img src="${posterUrl(movie.poster_path)}" alt="${escapeHTML(movie.title || "")}" loading="lazy">
-        <span class="poster-rating">★ ${rating(movie)}</span>
-        <span class="card-play">▶</span>
-      </a>
-      <div class="card-info">
-        <a href="movie.html?id=${movie.id}" class="movie-title">${escapeHTML(movie.title || movie.original_title || "Untitled")}</a>
-        <div class="movie-sub">${movieYear(movie)} <button class="mini-add" data-action="add" data-id="${movie.id}" data-title="${escapeHTML(movie.title || "")}" data-poster="${movie.poster_path || ""}">＋</button></div>
-      </div>
-    </article>
-  `;
-}
-
-function renderGenres(genres) {
+function renderGenres(genres, type = "movie") {
   const grid = document.getElementById("genreGrid");
-  grid.innerHTML = genres.map((genre, index) => `
-    <a class="genre-card ${GENRE_COLORS[index % GENRE_COLORS.length]}" href="search.html?genre=${genre.id}&name=${encodeURIComponent(genre.name)}">
+  grid.innerHTML = (genres || []).map((genre, index) => `
+    <a class="genre-card ${GENRE_COLORS[index % GENRE_COLORS.length]}"
+       href="search.html?type=${type}&genre=${genre.id}&name=${encodeURIComponent(genre.name)}">
       <span>${escapeHTML(genre.name)}</span><b>›</b>
     </a>
   `).join("");
 }
 
 function renderMyList() {
-  const list = JSON.parse(localStorage.getItem("cineflix_mylist") || "[]");
+  const list = readMyList();
   const row = document.getElementById("myList");
   const empty = document.getElementById("myListEmpty");
+  if (!row) return;
+
   if (!list.length) {
     row.innerHTML = "";
-    empty.style.display = "block";
+    if (empty) empty.style.display = "block";
     return;
   }
-  empty.style.display = "none";
-  row.innerHTML = list.map(movieCard).join("");
-}
-
-function handleCardActions(e) {
-  const button = e.target.closest("[data-action]");
-  if (!button) return;
-  e.preventDefault();
-  e.stopPropagation();
-  if (button.dataset.action === "add") toggleMyList(button);
-  if (button.dataset.action === "trailer") openTrailer(button.dataset.key, button.dataset.title);
-}
-
-function toggleMyList(button) {
-  const movie = {
-    id: Number(button.dataset.id),
-    title: button.dataset.title,
-    poster_path: button.dataset.poster
-  };
-  let list = JSON.parse(localStorage.getItem("cineflix_mylist") || "[]");
-  const exists = list.some(item => item.id === movie.id);
-  if (exists) {
-    list = list.filter(item => item.id !== movie.id);
-    showToast("Removed from My List");
-  } else {
-    list.unshift(movie);
-    showToast("Added to My List");
-  }
-  localStorage.setItem("cineflix_mylist", JSON.stringify(list));
-  renderMyList();
-}
-
-function openTrailer(key, title) {
-  if (!key) return showToast("Trailer not available");
-  document.getElementById("trailerContent").innerHTML = `
-    <div class="trailer-title">${escapeHTML(title)}</div>
-    <div class="video-frame"><iframe src="https://www.youtube.com/embed/${encodeURIComponent(key)}?autoplay=1" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
-  const modal = document.getElementById("trailerModal");
-  modal.classList.add("open");
-  modal.setAttribute("aria-hidden", "false");
-}
-
-function closeTrailer() {
-  const modal = document.getElementById("trailerModal");
-  if (!modal) return;
-  modal.classList.remove("open");
-  modal.setAttribute("aria-hidden", "true");
-  document.getElementById("trailerContent").innerHTML = "";
-}
-
-function showToast(message) {
-  const toast = document.getElementById("toast");
-  if (!toast) return;
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  if (empty) empty.style.display = "none";
+  row.innerHTML = list.map(item => mediaCard({ ...item, media_type: item.media_type || "movie" })).join("");
 }
 
 function showPageError(message) {
   const hero = document.getElementById("hero");
-  hero.innerHTML = `<div class="error-box"><h2>Unable to load movies</h2><p>${escapeHTML(message)}</p><p>Open <strong>js/config.js</strong> and add your TMDB API Read Access Token.</p></div>`;
+  hero.innerHTML = `<div class="error-box"><h2>Unable to load titles</h2><p>${escapeHTML(message)}</p><p>Open <strong>js/config.js</strong> and add your TMDB API Read Access Token.</p></div>`;
 }

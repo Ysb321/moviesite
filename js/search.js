@@ -1,13 +1,26 @@
 document.addEventListener("DOMContentLoaded", initSearch);
 
+const searchState = {
+  query: "",
+  genre: null,
+  genreName: "",
+  type: "all",       // "all" | "movie" | "tv"
+  results: []
+};
+
 async function initSearch() {
   const params = new URLSearchParams(location.search);
-  const query = params.get("q") || "";
-  const genre = params.get("genre");
-  const genreName = params.get("name") || "Genre";
+  searchState.query = params.get("q") || "";
+  searchState.genre = params.get("genre");
+  searchState.genreName = params.get("name") || "Genre";
+
+  const typeParam = params.get("type");
+  searchState.type = searchState.genre
+    ? (typeParam === "tv" ? "tv" : "movie")
+    : (["all", "movie", "tv"].includes(typeParam) ? typeParam : "all");
 
   const input = document.getElementById("pageSearchInput");
-  input.value = query;
+  input.value = searchState.query;
 
   document.getElementById("pageSearchForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -15,46 +28,71 @@ async function initSearch() {
     if (q) location.href = `search.html?q=${encodeURIComponent(q)}`;
   });
 
+  bindMediaActions();
+  renderTabs();
+  await runSearch();
+}
+
+function renderTabs() {
+  const tabs = searchState.genre
+    ? [["movie", "Movies"], ["tv", "Series"]]
+    : [["all", "All"], ["movie", "Movies"], ["tv", "Series"]];
+
+  document.getElementById("searchTabs").innerHTML = tabs.map(([value, label]) =>
+    `<button class="filter-tab${value === searchState.type ? " active" : ""}" data-type-tab="${value}">${label}</button>`
+  ).join("");
+
+  document.getElementById("searchTabs").querySelectorAll("[data-type-tab]").forEach(tab => {
+    tab.addEventListener("click", async () => {
+      searchState.type = tab.dataset.typeTab;
+      renderTabs();
+      await runSearch();
+    });
+  });
+}
+
+async function runSearch() {
+  const meta = document.getElementById("searchMeta");
+
   try {
-    if (query) {
-      document.getElementById("searchMeta").innerHTML = `<span class="eyebrow">RESULTS FOR</span><h2>${escapeHTML(query)}</h2>`;
-      const data = await API.search(query);
-      renderResults(data.results || []);
-    } else if (genre) {
-      document.getElementById("searchMeta").innerHTML = `<span class="eyebrow">GENRE</span><h2>${escapeHTML(genreName)}</h2>`;
-      const data = await API.discover(genre);
-      renderResults(data.results || []);
+    if (searchState.query) {
+      meta.innerHTML = `<span class="eyebrow">RESULTS FOR</span><h2>${escapeHTML(searchState.query)}</h2>`;
+      const data = await API.searchMulti(searchState.query);
+      searchState.results = (data.results || []).filter(item => mediaType(item) !== "person");
+      renderResults();
+    } else if (searchState.genre) {
+      meta.innerHTML = `<span class="eyebrow">${searchState.type === "tv" ? "SERIES GENRE" : "MOVIE GENRE"}</span><h2>${escapeHTML(searchState.genreName)}</h2>`;
+      const data = searchState.type === "tv"
+        ? await API.tvDiscover(searchState.genre)
+        : await API.discover(searchState.genre);
+      searchState.results = data.results || [];
+      renderResults();
     } else {
-      document.getElementById("searchMeta").innerHTML = "";
+      meta.innerHTML = "";
+      searchState.results = [];
+      renderResults();
     }
   } catch (error) {
-    document.getElementById("searchResults").innerHTML = `<div class="error-box"><h2>Search failed</h2><p>${escapeHTML(error.message)}</p></div>`;
+    document.getElementById("searchResults").innerHTML =
+      `<div class="error-box"><h2>Search failed</h2><p>${escapeHTML(error.message)}</p></div>`;
   }
 }
 
-function renderResults(movies) {
+function renderResults() {
   const results = document.getElementById("searchResults");
   const empty = document.getElementById("searchEmpty");
-  if (!movies.length) {
-    empty.textContent = "No movies found.";
+
+  const visible = searchState.type === "all"
+    ? searchState.results
+    : searchState.results.filter(item => mediaType(item) === searchState.type);
+
+  if (!visible.length) {
+    results.innerHTML = "";
+    empty.textContent = searchState.query || searchState.genre ? "Nothing found." : "Type a movie or series name above to search.";
     empty.style.display = "block";
     return;
   }
-  empty.style.display = "none";
-  results.innerHTML = movies.filter(m => m.poster_path).map(movieCard).join("");
-}
 
-function movieCard(movie) {
-  return `
-    <article class="movie-card">
-      <a class="poster-wrap" href="movie.html?id=${movie.id}">
-        <img src="${posterUrl(movie.poster_path)}" alt="${escapeHTML(movie.title || "")}" loading="lazy">
-        <span class="poster-rating">★ ${rating(movie)}</span>
-        <span class="card-play">▶</span>
-      </a>
-      <div class="card-info">
-        <a href="movie.html?id=${movie.id}" class="movie-title">${escapeHTML(movie.title || movie.original_title || "Untitled")}</a>
-        <div class="movie-sub">${movieYear(movie)}</div>
-      </div>
-    </article>`;
+  empty.style.display = "none";
+  results.innerHTML = visible.filter(item => item.poster_path).map(mediaCard).join("");
 }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="CineFlix - Netflix-style movie discovery website powered by TMDB.">
-  <title>CineFlix - Discover Movies</title>
+  <meta name="description" content="CineFlix - Netflix-style movie and series discovery website powered by TMDB, streaming with the Nxsha embed player.">
+  <title>CineFlix - Watch Movies &amp; Series</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,6 +17,7 @@
       <nav class="main-nav">
         <a class="active" href="index.html">Home</a>
         <a href="#movies">Movies</a>
+        <a href="#series">Series</a>
         <a href="#genres">Genres</a>
         <a href="#my-list">My List</a>
       </nav>
@@ -28,7 +29,7 @@
 
     <div class="search-bar-wrap" id="searchBar">
       <form id="searchForm" class="search-form">
-        <input id="searchInput" type="search" placeholder="Search movies..." autocomplete="off">
+        <input id="searchInput" type="search" placeholder="Search movies and series..." autocomplete="off">
         <button type="submit">Search</button>
       </form>
     </div>
@@ -41,7 +42,7 @@
       </section>
 
       <div class="page-shell">
-        <section class="movie-section" id="movies">
+        <section class="movie-section" id="trending-section">
           <div class="section-heading">
             <div>
               <span class="eyebrow">DISCOVER</span>
@@ -55,7 +56,7 @@
           <div class="movie-row" id="trending"></div>
         </section>
 
-        <section class="movie-section">
+        <section class="movie-section" id="movies">
           <div class="section-heading">
             <div><span class="eyebrow">POPULAR</span><h2>Popular Movies</h2></div>
             <div class="slider-controls">
@@ -66,15 +67,15 @@
           <div class="movie-row" id="popular"></div>
         </section>
 
-        <section class="movie-section">
+        <section class="movie-section" id="series">
           <div class="section-heading">
-            <div><span class="eyebrow">TOP PICKS</span><h2>Top Rated</h2></div>
+            <div><span class="eyebrow">BINGE</span><h2>Trending Series</h2></div>
             <div class="slider-controls">
-              <button class="round-btn" data-scroll="topRated" data-direction="-1">‹</button>
-              <button class="round-btn" data-scroll="topRated" data-direction="1">›</button>
+              <button class="round-btn" data-scroll="tvTrending" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="tvTrending" data-direction="1">›</button>
             </div>
           </div>
-          <div class="movie-row" id="topRated"></div>
+          <div class="movie-row" id="tvTrending"></div>
         </section>
 
         <section class="movie-section">
@@ -86,6 +87,39 @@
             </div>
           </div>
           <div class="movie-row" id="nowPlaying"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">NEW EPISODES</span><h2>Popular Series</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="tvPopular" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="tvPopular" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="tvPopular"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">TOP PICKS</span><h2>Top Rated Movies</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="topRated" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="topRated" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="topRated"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">ON AIR</span><h2>Currently Airing</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="tvOnTheAir" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="tvOnTheAir" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="tvOnTheAir"></div>
         </section>
 
         <section class="movie-section">
@@ -102,6 +136,10 @@
         <section class="movie-section" id="genres">
           <div class="section-heading">
             <div><span class="eyebrow">EXPLORE</span><h2>Browse by Genre</h2></div>
+            <div class="filter-tabs" id="genreTabs">
+              <button class="filter-tab active" data-genre-tab="movie">Movies</button>
+              <button class="filter-tab" data-genre-tab="tv">Series</button>
+            </div>
           </div>
           <div class="genre-grid" id="genreGrid"></div>
         </section>
@@ -111,7 +149,7 @@
             <div><span class="eyebrow">YOUR COLLECTION</span><h2>My List</h2></div>
           </div>
           <div class="movie-row" id="myList"></div>
-          <p class="empty-state" id="myListEmpty">Movies you add to My List will appear here.</p>
+          <p class="empty-state" id="myListEmpty">Movies and series you add to My List will appear here.</p>
         </section>
       </div>
     </main>
@@ -129,13 +167,16 @@
     <footer>
       <div class="footer-inner">
         <div class="brand">CINE<span>FLIX</span></div>
-        <p>Movie discovery powered by TMDB.</p>
+        <p>Movie &amp; series discovery powered by TMDB. Playback is embedded from the Nxsha player.</p>
         <p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </div>
     </footer>
   </div>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/licensed-sources.js"></script>
+  <script src="js/embed.js"></script>
+  <script src="js/media.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
