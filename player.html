@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CineFlix Watch Player">
+  <title>Watch - CineFlix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="player-body">
+  <header class="player-header">
+    <a class="brand" href="index.html">CINE<span>FLIX</span></a>
+    <a class="back-link" id="backToMovie" href="index.html">‹ Back</a>
+  </header>
+
+  <main class="watch-page">
+    <section class="player-shell" id="playerShell">
+      <div class="player-stage" id="playerStage">
+        <div class="player-poster" id="playerPoster"></div>
+        <div class="player-overlay"></div>
+
+        <div class="player-message" id="playerMessage">
+          <div class="player-spinner"></div>
+          <p>Preparing your movie...</p>
+        </div>
+
+        <video id="videoPlayer" class="video-player" controls playsinline preload="metadata"></video>
+
+        <div class="player-center" id="playerCenter">
+          <button class="big-play" id="bigPlay" aria-label="Play">▶</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="watch-info page-shell">
+      <div>
+        <span class="eyebrow">NOW WATCHING</span>
+        <h1 id="watchTitle">Loading...</h1>
+        <div class="watch-meta" id="watchMeta"></div>
+        <p id="watchOverview"></p>
+      </div>
+      <div class="watch-actions">
+        <a class="btn btn-dark" id="detailsLink" href="#">Movie Details</a>
+        <button class="btn btn-dark" id="listButton">＋ My List</button>
+      </div>
+    </section>
+
+    <section class="page-shell movie-section">
+      <div class="section-heading">
+        <div><span class="eyebrow">KEEP EXPLORING</span><h2>More Like This</h2></div>
+      </div>
+      <div class="movie-row" id="similarMovies"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <footer>
+    <div class="footer-inner">
+      <div class="brand">CINE<span>FLIX</span></div>
+      <p>Movie discovery powered by TMDB.</p>
+      <p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/licensed-sources.js"></script>
+  <script src="js/player.js"></script>
+</body>
+</html>

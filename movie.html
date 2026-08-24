@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Details - CineFlix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">CINE<span>FLIX</span></a>
+  <nav class="main-nav">
+    <a href="index.html">Home</a><a href="index.html#movies">Movies</a><a href="index.html#genres">Genres</a><a href="index.html#my-list">My List</a>
+  </nav>
+  <div class="header-actions">
+    <a class="icon-btn" href="search.html" aria-label="Search">⌕</a>
+    <button class="profile-btn">Y</button>
+  </div>
+</header>
+
+<main>
+  <section id="movieDetails" class="details-page">
+    <div class="details-loading"><div class="spinner"></div><p>Loading movie...</p></div>
+  </section>
+  <section class="page-shell movie-section">
+    <div class="section-heading"><div><span class="eyebrow">YOU MAY ALSO LIKE</span><h2>Similar Movies</h2></div></div>
+    <div class="movie-row" id="similarMovies"></div>
+  </section>
+</main>
+
+<div class="modal" id="trailerModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-card trailer-card"><button class="modal-close" data-close-modal>×</button><div id="trailerContent"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<footer><div class="footer-inner"><div class="brand">CINE<span>FLIX</span></div><p>Movie discovery powered by TMDB.</p><p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div></footer>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/movie.js"></script>
+</body>
+</html>

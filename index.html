@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CineFlix - Netflix-style movie discovery website powered by TMDB.">
+  <title>CineFlix - Discover Movies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="site-header">
+      <a class="brand" href="index.html">CINE<span>FLIX</span></a>
+      <nav class="main-nav">
+        <a class="active" href="index.html">Home</a>
+        <a href="#movies">Movies</a>
+        <a href="#genres">Genres</a>
+        <a href="#my-list">My List</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" id="searchToggle" aria-label="Search">⌕</button>
+        <button class="profile-btn" aria-label="Profile">Y</button>
+      </div>
+    </header>
+
+    <div class="search-bar-wrap" id="searchBar">
+      <form id="searchForm" class="search-form">
+        <input id="searchInput" type="search" placeholder="Search movies..." autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+
+    <main>
+      <section id="hero" class="hero">
+        <div class="hero-loading">
+          <div class="spinner"></div>
+        </div>
+      </section>
+
+      <div class="page-shell">
+        <section class="movie-section" id="movies">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">DISCOVER</span>
+              <h2>Trending Now</h2>
+            </div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="trending" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="trending" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="trending"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">POPULAR</span><h2>Popular Movies</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="popular" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="popular" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="popular"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">TOP PICKS</span><h2>Top Rated</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="topRated" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="topRated" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="topRated"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">IN CINEMAS</span><h2>Now Playing</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="nowPlaying" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="nowPlaying" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="nowPlaying"></div>
+        </section>
+
+        <section class="movie-section">
+          <div class="section-heading">
+            <div><span class="eyebrow">COMING SOON</span><h2>Upcoming</h2></div>
+            <div class="slider-controls">
+              <button class="round-btn" data-scroll="upcoming" data-direction="-1">‹</button>
+              <button class="round-btn" data-scroll="upcoming" data-direction="1">›</button>
+            </div>
+          </div>
+          <div class="movie-row" id="upcoming"></div>
+        </section>
+
+        <section class="movie-section" id="genres">
+          <div class="section-heading">
+            <div><span class="eyebrow">EXPLORE</span><h2>Browse by Genre</h2></div>
+          </div>
+          <div class="genre-grid" id="genreGrid"></div>
+        </section>
+
+        <section class="movie-section" id="my-list">
+          <div class="section-heading">
+            <div><span class="eyebrow">YOUR COLLECTION</span><h2>My List</h2></div>
+          </div>
+          <div class="movie-row" id="myList"></div>
+          <p class="empty-state" id="myListEmpty">Movies you add to My List will appear here.</p>
+        </section>
+      </div>
+    </main>
+
+    <div class="modal" id="trailerModal" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-card trailer-card">
+        <button class="modal-close" data-close-modal>×</button>
+        <div id="trailerContent"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <footer>
+      <div class="footer-inner">
+        <div class="brand">CINE<span>FLIX</span></div>
+        <p>Movie discovery powered by TMDB.</p>
+        <p class="tmdb-note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </div>
+    </footer>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
