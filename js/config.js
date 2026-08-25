@@ -32,6 +32,20 @@ window.TMDB_CONFIG = {
    fail over automatically.
    ------------------------------------------------------------------ */
 window.NXSHA_CONFIG = {
+  /*
+    Master switch for the third-party embed.
+
+    Nxsha is an unlicensed streaming aggregator. Embedding or linking to it from
+    a PUBLIC site gets that site flagged by Google Safe Browsing ("Deceptive
+    site ahead") because of the content and ad network behind the frame - and
+    Firefox/Safari use the same lists. GitHub can also act on the repository.
+
+    Set this to false (or add ?safe=1 to any player URL) for a public
+    deployment: the player then shows the TMDB trailer instead and drops every
+    outbound link to the provider.
+  */
+  ENABLED: true,
+
   // "https://web.nxsha.app" serves the same embed player - use it if one
   // host is blocked or unavailable for you.
   BASE: "https://nxsha.space",

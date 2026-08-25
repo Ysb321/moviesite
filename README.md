@@ -56,6 +56,38 @@ Then open `http://localhost:5500`.
 - Mobile responsive layout
 - TMDB attribution
 
+## ⚠️ Read this before hosting the site publicly
+
+The embed provider is an **unlicensed streaming aggregator**. Pages that embed or
+link to such a host get flagged by **Google Safe Browsing** — the full-page
+"Deceptive site ahead" / "dangerous site" warning — because of the content and
+the ad network behind the frame. Google's own guidance lists *"deceptive
+embedded resources"* as a social-engineering issue, and Firefox and Safari read
+the same lists, so clearing it in one browser clears it everywhere. GitHub can
+also act on the repository.
+
+**This is not something a code change can work around: the flag follows the
+embedded host, not your markup.**
+
+For a public deployment, turn the embed off:
+
+```js
+// js/config.js
+window.NXSHA_CONFIG = { ENABLED: false, /* ... */ };
+```
+
+Any player URL also accepts `?safe=1` to force it off for one page. In that mode
+the watch page shows the TMDB trailer instead, hides the server switcher, and
+**removes the `href` from every provider link** so no URL to the host remains in
+the DOM for a crawler to find.
+
+After the content is gone, ask Google to re-review:
+**Search Console → Security & Manual Actions → Security Issues → Request review**.
+Do not request it before the embed is removed — a rejected review just adds days.
+Phishing flags clear in about a day, malware/unwanted-software flags take longer.
+
+Keep `ENABLED: true` only on a deployment you control and are not publishing.
+
 ## Playback: Nxsha embed player
 
 `js/embed.js` builds the iframe URL from a TMDB id, following the API documented on

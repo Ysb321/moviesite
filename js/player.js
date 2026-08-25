@@ -59,6 +59,12 @@ function directSource() {
   return sources[`${playerState.type}:${playerState.id}`] || sources[String(playerState.id)] || "";
 }
 
+/* Third-party embed on or off for this page load. */
+function embedEnabled() {
+  if (new URLSearchParams(location.search).get("safe") === "1") return false;
+  return nxshaConfig().ENABLED !== false;
+}
+
 function mountPlayer() {
   const source = directSource();
 
@@ -75,6 +81,11 @@ function mountPlayer() {
 
     video.addEventListener("play", () => document.getElementById("playerCenter").classList.remove("visible"));
     video.addEventListener("pause", () => document.getElementById("playerCenter").classList.add("visible"));
+    return;
+  }
+
+  if (!embedEnabled()) {
+    mountSafeMode();
     return;
   }
 
@@ -150,6 +161,44 @@ async function probeEmbedHost() {
 function revealFallbackPanel() {
   const box = document.getElementById("playerFallback");
   if (box) box.classList.remove("hidden");
+}
+
+/*
+  Public-deployment mode: no third-party frame and no outbound links to the
+  provider - just the TMDB trailer, or a message if there isn't one.
+*/
+function mountSafeMode() {
+  playerState.usingDirectFile = false;
+  document.querySelector(".server-bar")?.classList.add("hidden");
+  document.getElementById("playerFallback")?.classList.add("hidden");
+  ["openExternal", "downloadLink", "playerHelpToggle"].forEach(id => {
+    document.getElementById(id)?.classList.add("hidden");
+  });
+
+  const wrap = document.getElementById("playerFrame");
+  const trailer = pickTrailer(playerState.details?.videos);
+
+  if (trailer) {
+    const frame = document.createElement("iframe");
+    frame.className = "embed-frame";
+    frame.src = `https://www.youtube.com/embed/${encodeURIComponent(trailer.key)}`;
+    frame.title = `Trailer - ${mediaTitle(playerState.details || {})}`;
+    frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    frame.setAttribute("allowfullscreen", "");
+    wrap.replaceChildren(frame);
+    hidePlayerMessage();
+  } else {
+    wrap.replaceChildren();
+    showPlayerMessage("Playback is switched off on this deployment.");
+  }
+
+  const credit = document.querySelector(".player-credit");
+  if (credit) {
+    credit.textContent = "Third-party playback is disabled on this deployment, so only the "
+      + "trailer is shown. Add a source you are licensed to stream in js/licensed-sources.js.";
+  }
+
+  updatePlayerLinks();
 }
 
 /* ---------------------------- server chips --------------------------- */
@@ -312,8 +361,18 @@ function updateNowPlaying() {
 
 function updatePlayerLinks() {
   const { type, id, season, episode } = playerState;
-  document.getElementById("openExternal").href = nxshaWatchUrl(type, id, season, episode);
-  document.getElementById("downloadLink").href = nxshaDownloadUrl(type, id, season, episode);
+  const external = document.getElementById("openExternal");
+  const download = document.getElementById("downloadLink");
+
+  if (embedEnabled()) {
+    external.href = nxshaWatchUrl(type, id, season, episode);
+    download.href = nxshaDownloadUrl(type, id, season, episode);
+  } else {
+    // No href at all - an <a> without one is not a link, so crawlers and
+    // Safe Browsing never see a URL pointing at the provider.
+    external.removeAttribute("href");
+    download.removeAttribute("href");
+  }
   document.getElementById("detailsLink").href = `${type}.html?id=${encodeURIComponent(id)}`;
   document.getElementById("backLink").href = `${type}.html?id=${encodeURIComponent(id)}`;
   updateNowPlaying();

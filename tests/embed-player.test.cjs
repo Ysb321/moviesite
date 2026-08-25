@@ -409,6 +409,38 @@ async function testProbe() {
   ok("blocked host -> error styling", out.classList.contains("probe-bad"));
 }
 
+async function testSafeMode() {
+  console.log("\n[12] safe mode - public deployment without the third-party embed");
+  const w = await loadPage("player.html", "http://localhost/player.html?type=movie&id=550&safe=1");
+  await tick(80);
+
+  eq("no nxsha frame", w.document.querySelectorAll("#playerFrame iframe[src*='nxsha']").length, 0);
+  eq("trailer shown instead", w.document.querySelector("#playerFrame iframe")?.getAttribute("src"),
+    "https://www.youtube.com/embed/abc123");
+  eq("server bar hidden", w.document.querySelector(".server-bar").classList.contains("hidden"), true);
+  eq("open-on-provider link hidden", w.document.getElementById("openExternal").classList.contains("hidden"), true);
+  eq("download link hidden", w.document.getElementById("downloadLink").classList.contains("hidden"), true);
+  eq("help toggle hidden", w.document.getElementById("playerHelpToggle").classList.contains("hidden"), true);
+  eq("fallback panel hidden", w.document.getElementById("playerFallback").classList.contains("hidden"), true);
+  ok("credit line rewritten", /disabled on this deployment/.test(w.document.querySelector(".player-credit").textContent),
+    w.document.querySelector(".player-credit").textContent);
+  eq("details link still works", w.document.getElementById("detailsLink").getAttribute("href"), "movie.html?id=550");
+  ok("no outbound provider link anywhere in the page",
+    !w.document.body.innerHTML.includes("nxsha.space/dl") && !w.document.body.innerHTML.includes("nxsha.space/watch"),
+    "found a provider link");
+
+  const w2 = await loadPage("player.html", "http://localhost/player.html?type=tv&id=1399&s=1&e=1");
+  await tick(80);
+  ok("embed on by default", !!w2.document.querySelector("#playerFrame iframe[src*='nxsha']"));
+  w2.NXSHA_CONFIG.ENABLED = false;
+  click(w2, [...w2.document.querySelectorAll("#serverChips .server-chip")].find(c => c.dataset.server === "Ophm"));
+  await tick(40);
+  eq("config flag drops the frame on remount",
+    w2.document.querySelectorAll("#playerFrame iframe[src*='nxsha']").length, 0);
+  eq("series trailer used instead", w2.document.querySelector("#playerFrame iframe")?.getAttribute("src"),
+    "https://www.youtube.com/embed/xyz");
+}
+
 async function testHtmlWiring() {
   console.log("\n[11] script wiring in every page");
   for (const file of ["index.html", "movie.html", "tv.html", "search.html", "player.html"]) {
@@ -432,6 +464,7 @@ async function testHtmlWiring() {
   await testSearch();
   await testFallbackHint();
   await testProbe();
+  await testSafeMode();
   await testHtmlWiring();
 
   console.log(`\n${checks - failures}/${checks} checks passed`);
