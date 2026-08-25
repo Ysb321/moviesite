@@ -55,6 +55,20 @@
         <span class="server-label">Server</span>
         <div class="server-chips" id="serverChips"></div>
       </div>
+
+      <div class="player-fallback page-shell hidden" id="playerFallback">
+        <div class="fallback-copy">
+          <b>Player not starting?</b>
+          <p>Embedded players can be stopped by an ad/tracker blocker, a network filter,
+            or a provider that refuses to be framed on this domain. Reload it, switch
+            server above, or open the player in its own tab.</p>
+        </div>
+        <div class="fallback-actions">
+          <button class="tool-btn" id="reloadPlayer">↻ Reload player</button>
+          <a class="tool-btn" id="fallbackOpen" href="#" target="_blank" rel="noopener">Open player in a new tab ↗</a>
+        </div>
+        <code class="fallback-url" id="fallbackUrl"></code>
+      </div>
     </section>
 
     <section class="episode-panel page-shell" id="episodePanel" hidden>

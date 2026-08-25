@@ -133,3 +133,11 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:45px 4%;color:#8
   .episode-list{grid-template-columns:1fr}
   .episode-watch{display:none}
 }
+
+/* --------------- "player not starting?" fallback panel --------------- */
+.player-fallback{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;border:1px dashed rgba(255,255,255,.2);border-radius:10px;padding:14px;margin-top:16px}
+.fallback-copy{min-width:0}
+.fallback-copy b{font-size:13px}
+.fallback-copy p{margin:5px 0 0;font-size:11.5px;color:#9a9aa2;line-height:1.6;max-width:760px}
+.fallback-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fallback-url{display:block;width:100%;font-size:11px;color:#7c7c85;word-break:break-all}

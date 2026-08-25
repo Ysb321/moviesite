@@ -98,6 +98,27 @@ function mountPlayer() {
   setTimeout(hidePlayerMessage, 3500);
 
   updatePlayerLinks();
+  scheduleFallbackHint(frame ? frame.getAttribute("src") : "");
+}
+
+/*
+  A blocked embed (framing refused, blocked by an extension, dead node) shows up
+  as a silent black box - there is no error we can read cross-origin. So after a
+  short wait we surface the exact URL plus a way out.
+*/
+let fallbackTimer = null;
+
+function scheduleFallbackHint(url) {
+  const box = document.getElementById("playerFallback");
+  if (!box || playerState.usingDirectFile) return;
+
+  box.classList.add("hidden");
+  document.getElementById("fallbackUrl").textContent = url;
+  document.getElementById("fallbackOpen").href = url;
+
+  clearTimeout(fallbackTimer);
+  const delay = Number(nxshaConfig().FALLBACK_HINT_DELAY_MS) || 8000;
+  fallbackTimer = setTimeout(() => box.classList.remove("hidden"), delay);
 }
 
 /* ---------------------------- server chips --------------------------- */
@@ -316,6 +337,11 @@ function bindPlayerControls() {
     if (!video.src) return;
     if (video.paused) video.play();
     else video.pause();
+  });
+
+  document.getElementById("reloadPlayer").addEventListener("click", () => {
+    mountPlayer();
+    showToast("Reloading player");
   });
 
   document.getElementById("listButton").addEventListener("click", () => {

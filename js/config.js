@@ -32,6 +32,8 @@ window.TMDB_CONFIG = {
    fail over automatically.
    ------------------------------------------------------------------ */
 window.NXSHA_CONFIG = {
+  // "https://web.nxsha.app" serves the same embed player - use it if one
+  // host is blocked or unavailable for you.
   BASE: "https://nxsha.space",
   DEFAULT_SERVER: "",
   ONE_SERVER: false,
@@ -39,6 +41,9 @@ window.NXSHA_CONFIG = {
   AUDIO_LANG: "en",
   HIDE_DOWNLOAD_BUTTON: false,
   HIDE_APP_PROMO: true,
+
+  // How long to wait before showing the "player not starting?" panel.
+  FALLBACK_HINT_DELAY_MS: 8000,
 
   // Shown in the server switcher under the player. Names come from the
   // public server list on https://nxsha.space/embed - edit freely.
