@@ -1,0 +1,10 @@
+# Netlify: plain static site, no build step.
+# TLS is issued and renewed by Netlify - nothing to configure.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

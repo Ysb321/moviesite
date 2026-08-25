@@ -118,7 +118,8 @@ const localInterceptor = requestInterceptor(request => {
   try { u = new URL(request.url); } catch { return new Response("", { headers: { "Content-Type": "text/plain" } }); }
   if (u.hostname !== "localhost") return new Response("", { headers: { "Content-Type": "text/plain" } });
 
-  const file = path.join(ROOT, decodeURIComponent(u.pathname));
+  const rel = decodeURIComponent(u.pathname).replace(/^\/moviesite\//, "/");
+  const file = path.join(ROOT, rel);
   const body = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   const type = file.endsWith(".js") ? "application/javascript" : "text/plain";
   return new Response(body, { headers: { "Content-Type": type } });
@@ -441,6 +442,25 @@ async function testSafeMode() {
     "https://www.youtube.com/embed/xyz");
 }
 
+async function testSubpathDeploy() {
+  console.log("\n[13] deployed under a subpath (e.g. user.github.io/moviesite/)");
+  const w = await loadPage("player.html", "http://localhost/moviesite/player.html?type=tv&id=1399&s=1&e=1");
+  await tick(100);
+
+  eq("scripts still resolve under a subpath",
+    w.document.querySelector("#playerFrame iframe")?.getAttribute("src"),
+    "https://nxsha.space/embed/tv/1399/1/1?sub=en&lang=en&disable_app_ad=true");
+  eq("episodes loaded", w.document.querySelectorAll("#episodeList .episode-card").length, 3);
+
+  click(w, w.document.querySelectorAll("#episodeList .episode-card")[2]);
+  await tick(30);
+  eq("replaceState keeps the subpath", w.location.pathname, "/moviesite/player.html");
+  eq("replaceState keeps the query", w.location.search, "?type=tv&id=1399&s=1&e=3");
+  eq("remounted under the subpath", w.document.querySelector("#playerFrame iframe").getAttribute("src"),
+    "https://nxsha.space/embed/tv/1399/1/3?sub=en&lang=en&disable_app_ad=true");
+  eq("details link stays relative", w.document.getElementById("detailsLink").getAttribute("href"), "tv.html?id=1399");
+}
+
 async function testHtmlWiring() {
   console.log("\n[11] script wiring in every page");
   for (const file of ["index.html", "movie.html", "tv.html", "search.html", "player.html"]) {
@@ -465,6 +485,7 @@ async function testHtmlWiring() {
   await testFallbackHint();
   await testProbe();
   await testSafeMode();
+  await testSubpathDeploy();
   await testHtmlWiring();
 
   console.log(`\n${checks - failures}/${checks} checks passed`);

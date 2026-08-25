@@ -56,6 +56,25 @@ Then open `http://localhost:5500`.
 - Mobile responsive layout
 - TMDB attribution
 
+## Deploying (free, and you never touch a certificate)
+
+Plain static HTML/CSS/JS with no build step and every path relative, so both
+root-domain and subpath deploys work. Every host below issues and renews the TLS
+certificate for you — there is nothing to install or configure.
+
+| Host              | How                                                                | You get                 |
+| ----------------- | ------------------------------------------------------------------ | ----------------------- |
+| **Netlify Drop**  | Drag this folder onto `app.netlify.com/drop` — no CLI, no account to start | `name.netlify.app` |
+| **Cloudflare Pages** | Connect the repo, leave the build command empty, output `/`     | `name.pages.dev`        |
+| **Surge**         | `npx surge .`                                                      | `name.surge.sh`         |
+| **Vercel**        | Connect the repo, framework preset "Other"                         | `name.vercel.app`       |
+| **Render**        | Static Site, publish directory `.`                                 | `name.onrender.com`     |
+
+`netlify.toml` is included so Netlify does not have to guess the publish
+directory. Serving over plain HTTP instead is not worth it: browsers label the
+page "Not secure", several player features assume a secure context, and the free
+hosts above redirect to HTTPS regardless.
+
 ## ⚠️ Read this before hosting the site publicly
 
 The embed provider is an **unlicensed streaming aggregator**. Pages that embed or
