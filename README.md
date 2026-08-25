@@ -109,6 +109,36 @@ player.html?type=tv&id=1399&s=1&e=1
 player.html?type=tv&id=1399&s=2&e=5&server=Ophm
 ```
 
+### If the embedded player does not play
+
+A cross-origin iframe reports **no error** to the parent page when it is refused,
+so a blocked embed looks like a silent black box. After
+`FALLBACK_HINT_DELAY_MS` (8s by default) — or immediately via the
+**ⓘ Player not working?** button in the toolbar — the watch page shows the exact
+embed URL, a reload button, an "open in a new tab" link and a **Test connection**
+probe. The probe runs a `no-cors` fetch from your own browser and tells the two
+cases apart:
+
+| Probe result                          | Meaning                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| "`nxsha.space` answered…"             | The host is reachable, so the **frame** is being refused (its `X-Frame-Options` / CSP `frame-ancestors`) or the inner player stalled. Open it in its own tab. |
+| "The request … never completed"       | Something on the viewer's side is blocking it: an ad/tracker blocker, DNS filter or firewall. |
+
+Other things worth trying, in order:
+
+1. **Open the player in a new tab** — rules out framing restrictions entirely.
+2. **Switch server** with the chips under the player; individual nodes do go down.
+3. **Switch host** — `web.nxsha.app` serves the same player:
+   `NXSHA_CONFIG.BASE = "https://web.nxsha.app"`.
+4. **Change the referrer policy** — `NXSHA_CONFIG.REFERRER_POLICY` defaults to
+   `"no-referrer"` because embed hosts often reject an unknown `Referer` while
+   accepting none. Try `"origin"` or `""` (omit the attribute) if it misbehaves.
+5. **Disable tracker/ad blocking** for the page, or view the site in a top-level
+   tab rather than nested inside another iframe.
+
+Whether a third party lets you frame its player is entirely that provider's
+decision and can change at any time — nothing in this repository can override it.
+
 ### Using your own licensed files instead
 
 `js/licensed-sources.js` is optional and takes priority over the embed. Add a TMDB id
@@ -130,6 +160,20 @@ licensed to stream, and it plays in the native `<video>` element instead of the 
 | `js/tv.js`               | Series details page with season/episode browser                |
 | `js/search.js`           | Multi search (movies + series) and genre browsing               |
 | `js/player.js`           | Watch page: embedded player, server switcher, episode picker    |
+| `tests/embed-player.test.cjs` | jsdom harness that runs the real scripts against a stubbed TMDB layer |
+
+## Tests
+
+The harness loads the actual site scripts into jsdom through `<script src>` and
+asserts the embed URLs, the player's server/episode behaviour, the Watch Now
+links on every page and the fallback paths. It never touches the network, so it
+cannot prove that a third-party host allows itself to be framed — only that this
+code builds the right URLs and DOM.
+
+```
+npm install jsdom        # once; outside the repo is fine
+node tests/embed-player.test.cjs
+```
 
 ## Note
 

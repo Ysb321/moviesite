@@ -48,6 +48,7 @@
           <button class="tool-btn" id="nextEpisode" hidden>Next ›</button>
           <a class="tool-link" id="openExternal" href="#" target="_blank" rel="noopener">Open on Nxsha ↗</a>
           <a class="tool-link" id="downloadLink" href="#" target="_blank" rel="noopener">Download</a>
+          <button class="tool-btn" id="playerHelpToggle">ⓘ Player not working?</button>
         </div>
       </div>
 
@@ -67,6 +68,10 @@
           <button class="tool-btn" id="reloadPlayer">↻ Reload player</button>
           <a class="tool-btn" id="fallbackOpen" href="#" target="_blank" rel="noopener">Open player in a new tab ↗</a>
         </div>
+        <div class="fallback-actions">
+          <button class="tool-btn" id="probeButton">Test connection</button>
+        </div>
+        <p class="probe-result" id="probeResult" role="status"></p>
         <code class="fallback-url" id="fallbackUrl"></code>
       </div>
     </section>

@@ -113,12 +113,43 @@ function scheduleFallbackHint(url) {
   if (!box || playerState.usingDirectFile) return;
 
   box.classList.add("hidden");
+  playerState.embedUrl = url;
   document.getElementById("fallbackUrl").textContent = url;
   document.getElementById("fallbackOpen").href = url;
 
   clearTimeout(fallbackTimer);
   const delay = Number(nxshaConfig().FALLBACK_HINT_DELAY_MS) || 8000;
   fallbackTimer = setTimeout(() => box.classList.remove("hidden"), delay);
+}
+
+/*
+  Cross-origin iframes tell us nothing when they are refused, so probe the
+  embed host from the page itself: a no-cors fetch resolves when the host
+  answers (=> the frame is being refused, not the network) and rejects when
+  something on the viewer's side blocks the request outright.
+*/
+async function probeEmbedHost() {
+  const url = playerState.embedUrl;
+  const out = document.getElementById("probeResult");
+  if (!url || !out) return;
+
+  const host = new URL(url).host;
+  out.className = "probe-result";
+  out.textContent = `Testing ${host}...`;
+
+  try {
+    await fetch(url, { mode: "no-cors", cache: "no-store", referrerPolicy: "no-referrer" });
+    out.classList.add("probe-warn");
+    out.textContent = `${host} answered, so it is reachable from your browser. The frame itself is being refused or the inner player stalled - open the player in its own tab, or try another server.`;
+  } catch (error) {
+    out.classList.add("probe-bad");
+    out.textContent = `The request to ${host} never completed. An ad/tracker blocker, DNS filter or firewall is stopping it - allow ${host}, then reload the player.`;
+  }
+}
+
+function revealFallbackPanel() {
+  const box = document.getElementById("playerFallback");
+  if (box) box.classList.remove("hidden");
 }
 
 /* ---------------------------- server chips --------------------------- */
@@ -338,6 +369,9 @@ function bindPlayerControls() {
     if (video.paused) video.play();
     else video.pause();
   });
+
+  document.getElementById("probeButton").addEventListener("click", probeEmbedHost);
+  document.getElementById("playerHelpToggle").addEventListener("click", revealFallbackPanel);
 
   document.getElementById("reloadPlayer").addEventListener("click", () => {
     mountPlayer();

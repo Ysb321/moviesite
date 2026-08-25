@@ -42,6 +42,10 @@ window.NXSHA_CONFIG = {
   HIDE_DOWNLOAD_BUTTON: false,
   HIDE_APP_PROMO: true,
 
+  // Sent as the iframe's referrerpolicy. Some embed hosts refuse an unknown
+  // Referer but accept none. Use "origin" or "" if "no-referrer" misbehaves.
+  REFERRER_POLICY: "no-referrer",
+
   // How long to wait before showing the "player not starting?" panel.
   FALLBACK_HINT_DELAY_MS: 8000,
 

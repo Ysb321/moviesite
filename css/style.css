@@ -141,3 +141,6 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:45px 4%;color:#8
 .fallback-copy p{margin:5px 0 0;font-size:11.5px;color:#9a9aa2;line-height:1.6;max-width:760px}
 .fallback-actions{display:flex;gap:8px;flex-wrap:wrap}
 .fallback-url{display:block;width:100%;font-size:11px;color:#7c7c85;word-break:break-all}
+.probe-result{width:100%;margin:0;font-size:11.5px;line-height:1.6;color:#9a9aa2;min-height:1em}
+.probe-result.probe-warn{color:#ffc46b}
+.probe-result.probe-bad{color:#ff7b7b}

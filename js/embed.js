@@ -85,9 +85,10 @@ function nxshaDownloadUrl(type, tmdbId, season, episode) {
 /*
  * Mounts the Nxsha iframe into `container`. Returns the iframe element.
  */
-function mountNxshaFrame(container, { type, tmdbId, season, episode, server, title } = {}) {
+function mountNxshaFrame(container, { type, tmdbId, season, episode, server, title, referrerPolicy } = {}) {
   if (!container) return null;
 
+  const cfg = nxshaConfig();
   const url = nxshaEmbedUrl(type, tmdbId, season, episode, { server });
   const frame = document.createElement("iframe");
 
@@ -96,7 +97,13 @@ function mountNxshaFrame(container, { type, tmdbId, season, episode, server, tit
   frame.title = title ? `Watch ${title}` : "Nxsha player";
   frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture; encrypted-media; web-share; clipboard-write");
   frame.setAttribute("allowfullscreen", "");
-  frame.setAttribute("referrerpolicy", "origin");
+
+  // Embed hosts often reject an unknown Referer while accepting none at all.
+  // Set REFERRER_POLICY to "" to omit the attribute entirely.
+  const policy = referrerPolicy !== undefined
+    ? referrerPolicy
+    : (cfg.REFERRER_POLICY !== undefined ? cfg.REFERRER_POLICY : "no-referrer");
+  if (policy) frame.setAttribute("referrerpolicy", policy);
   frame.setAttribute("loading", "eager");
 
   container.replaceChildren(frame);
